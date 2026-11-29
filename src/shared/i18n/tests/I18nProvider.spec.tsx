@@ -32,6 +32,7 @@ describe('I18nProvider', () => {
 
   beforeEach(() => {
     window.localStorage.clear();
+    document.cookie = 'locale_lang=; Path=/; Max-Age=0';
   });
 
   it('traduz em inglês já no primeiro render do servidor, sem chaves cruas no HTML', () => {
@@ -57,6 +58,21 @@ describe('I18nProvider', () => {
     );
 
     expect(getByTestId('probe')).toHaveAttribute('data-language', 'en');
+  });
+
+  it('o cookie gravado no início do login vale mais que o localStorage da origem do callback', async () => {
+    window.localStorage.setItem('locale_lang', 'pt');
+    document.cookie = 'locale_lang=en; Path=/';
+
+    const { getByTestId } = render(
+      <I18nProvider>
+        <Probe ns="translation" text="qualquer" />
+      </I18nProvider>
+    );
+    await act(async () => {});
+
+    expect(getByTestId('probe')).toHaveAttribute('data-language', 'en');
+    expect(window.localStorage.getItem('locale_lang')).toBe('en');
   });
 
   it('troca para o idioma salvo depois da hidratação', async () => {

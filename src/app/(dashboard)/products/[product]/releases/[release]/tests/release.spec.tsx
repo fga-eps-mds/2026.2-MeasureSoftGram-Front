@@ -21,6 +21,8 @@ jest.mock('@hooks/useRouter', () => ({
 }));
 
 describe('Release', () => {
+  beforeEach(() => window.localStorage.setItem('locale_lang', 'pt'));
+
   it('renders without crashing', async () => {
 
     (productQuery.getReleaseAnalysisDataByReleaseId as jest.Mock).mockResolvedValue({ data: mockedResponse });

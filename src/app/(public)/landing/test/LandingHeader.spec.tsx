@@ -19,6 +19,13 @@ describe('LandingHeader', () => {
     jest.clearAllMocks();
   });
 
+  it('mostra o seletor de idioma com a bandeira do idioma atual', () => {
+    render(<LandingHeader />);
+
+    expect(screen.getByRole('button', { name: 'Alterar idioma' })).toBeInTheDocument();
+    expect(screen.getByAltText('Português')).toBeInTheDocument();
+  });
+
   it('renderiza os dois botoes de entrada (mobile e desktop)', () => {
     render(<LandingHeader />);
 
