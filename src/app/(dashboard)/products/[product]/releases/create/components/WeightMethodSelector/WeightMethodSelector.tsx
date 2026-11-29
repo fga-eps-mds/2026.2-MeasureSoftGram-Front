@@ -64,7 +64,7 @@ export default function WeightMethodSelector({ value, onChange, qualitativeEnabl
   const { t } = useTranslation('plan_release');
 
   return (
-    <>
+    <Box sx={{ width: '100%', maxWidth: 960, mx: 'auto' }}>
       <SectionTooltip text={t('defineWeights')} tooltip={t('weightMethodTooltip')} />
       <Typography variant="body2" sx={{ color: DASHBOARD_COLORS.mutedText, mb: 2 }}>
         {t('weightMethodDescription')}
@@ -88,6 +88,6 @@ export default function WeightMethodSelector({ value, onChange, qualitativeEnabl
           onSelect={onChange}
         />
       </Box>
-    </>
+    </Box>
   );
 }
