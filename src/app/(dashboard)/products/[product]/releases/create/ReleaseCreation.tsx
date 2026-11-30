@@ -200,6 +200,7 @@ function ReleaseCreation() {
   }
 
   function handleSetStartingPoint(value: StartingPoint) {
+    ahp.reset();
     // "Definir novos pesos" começa pelas entidades do padrão (comentário do PO na #276).
     setConfigPageData(value === 'last' ? lastConfigPageData! : defaultPageData!);
 
@@ -208,6 +209,11 @@ function ReleaseCreation() {
     if (value !== 'new') setChangeRefValue(false);
 
     setStartingPoint(value);
+  }
+
+  function handleSetWeightMethod(value: WeightMethod) {
+    if (value !== weightMethod) ahp.reset();
+    setWeightMethod(value);
   }
 
   async function checkBasicValues() {
@@ -289,7 +295,7 @@ function ReleaseCreation() {
   function renderWeightsView(): React.ReactNode {
     switch (weightsView) {
       case 'method':
-        return <WeightMethodSelector value={weightMethod} onChange={setWeightMethod} />
+        return <WeightMethodSelector value={weightMethod} onChange={handleSetWeightMethod} />
       case 'groups':
         return <PairwiseComparisonStep ahp={ahp} baselineConfig={defaultPageData} />
       case 'typed':

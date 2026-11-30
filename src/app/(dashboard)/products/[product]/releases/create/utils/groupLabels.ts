@@ -6,11 +6,11 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 export function groupTitle(group: WeightGroup, t: Translate): string {
   switch (group.level) {
     case 'characteristics':
-      return t('groupCharacteristics');
+      return t('groupCharacteristics', { ns: 'plan_release' });
     case 'subcharacteristics':
-      return t('groupSub', { name: t(`characteristics.${group.characteristicKey}`) });
+      return t('groupSub', { ns: 'plan_release', name: t(`characteristics.${group.characteristicKey}`) });
     default:
-      return t('groupMeasures', { name: t(`subCharacteristics.${group.subcharacteristicKey}`) });
+      return t('groupMeasures', { ns: 'plan_release', name: t(`subCharacteristics.${group.subcharacteristicKey}`) });
   }
 }
 
@@ -31,16 +31,16 @@ export function sumErrorMessage(group: WeightGroup, sum: number, t: Translate): 
   let title: string;
   switch (group.level) {
     case 'characteristics':
-      title = t('sumErrorCharacteristics', { sum });
+      title = t('sumErrorCharacteristics', { ns: 'plan_release', sum });
       break;
     case 'subcharacteristics':
-      title = t('sumErrorSubcharacteristics', { sum, name: t(`characteristics.${group.characteristicKey}`) });
+      title = t('sumErrorSubcharacteristics', { ns: 'plan_release', sum, name: t(`characteristics.${group.characteristicKey}`) });
       break;
     default:
-      title = t('sumErrorMeasures', { sum, name: t(`subCharacteristics.${group.subcharacteristicKey}`) });
+      title = t('sumErrorMeasures', { ns: 'plan_release', sum, name: t(`subCharacteristics.${group.subcharacteristicKey}`) });
   }
 
   const diff = Math.abs(sum - 100);
-  const body = sum > 100 ? t('sumErrorOver', { diff }) : t('sumErrorUnder', { diff });
+  const body = sum > 100 ? t('sumErrorOver', { ns: 'plan_release', diff }) : t('sumErrorUnder', { ns: 'plan_release', diff });
   return { title, body };
 }

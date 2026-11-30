@@ -47,6 +47,13 @@ export function useAhpComparison({ organizationId, productId, configPageData, se
   const [crThreshold, setCrThreshold] = useState(DEFAULT_CR_THRESHOLD);
   const latestRequest = useRef<Record<string, string>>({});
 
+  // Trocar o método ou o ponto de partida invalida também as prévias em trânsito.
+  const reset = useCallback(() => {
+    latestRequest.current = {};
+    setComparisons({});
+    setCurrentPath(undefined);
+  }, []);
+
   const groups = useMemo(() => (configPageData ? buildWeightGroups(configPageData) : []), [configPageData]);
   const comparableGroups = useMemo(() => groups.filter(group => group.entities.length > 1), [groups]);
   const currentGroup = groups.find(group => group.path === currentPath) ?? groups[0];
@@ -120,9 +127,12 @@ export function useAhpComparison({ organizationId, productId, configPageData, se
     const entities = group.entities.map(entity => entity.key);
     const complete = !!buildAnswers(entities, answers);
 
+    // Mesmo uma resposta incompleta invalida o pedido anterior deste grupo.
+    delete latestRequest.current[group.path];
+
     setComparisons(prev => ({
       ...prev,
-      [group.path]: { ...current, entities, answers, accepted: false, loading: complete, error: undefined },
+      [group.path]: { ...current, entities, answers, preview: undefined, previewKey: undefined, accepted: false, loading: complete, error: undefined },
     }));
 
     if (complete) requestPreview(group, answers);
@@ -181,6 +191,7 @@ export function useAhpComparison({ organizationId, productId, configPageData, se
   const comparisonsPayload = () => buildComparisonsPayload(groups, comparisons);
 
   return {
+    reset,
     groups,
     pendingGroups,
     comparisonsPayload,

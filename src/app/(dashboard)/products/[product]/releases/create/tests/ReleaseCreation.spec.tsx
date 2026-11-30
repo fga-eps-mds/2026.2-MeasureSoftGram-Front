@@ -1603,6 +1603,28 @@ describe('ReleaseInfo Component', () => {
       });
     });
 
+    it('pede novas comparações após editar pesos no método quantitativo e voltar ao AHP', async () => {
+      await act(async () => { render(<ReleaseCreation />); });
+      fireEvent.change(screen.getByTestId('apelido-release'), { target: { value: 'Troca de método' } });
+      await clickButtonAndWaitFor('next', 'defineUsedCharacteristics');
+      await clickButtonAndWaitFor('next', 'weightMethodDescription');
+      await clickButtonAndWaitFor('next', 'groupProgress');
+      screen.getAllByTestId(/^pair-[^]*$/)
+        .filter(element => !element.dataset.testid?.endsWith('-intensity-select'))
+        .forEach(pair => fireEvent.click(within(pair).getByLabelText('equallyImportant')));
+      await waitFor(() => expect(nextButton()).toBeEnabled());
+
+      fireEvent.click(screen.getByText('defineWeights', { selector: 'button' }));
+      fireEvent.click(screen.getByLabelText('methodQuantitative'));
+      await clickButtonAndWaitFor('next', 'defineCharacteristics');
+      fireEvent.change(screen.getAllByRole('spinbutton')[0], { target: { value: '60' } });
+      fireEvent.click(screen.getByText('defineWeights', { selector: 'button' }));
+      fireEvent.click(screen.getByLabelText('methodQualitative'));
+      await clickButtonAndWaitFor('next', 'groupProgress');
+      expect(nextButton()).toBeDisabled();
+      expect(screen.queryByText('consistencyOkBody')).not.toBeInTheDocument();
+    });
+
     it('bloqueia o Próximo grupo até o grupo estar respondido', async () => {
       await act(async () => {
         render(<ReleaseCreation />);

@@ -149,7 +149,8 @@
     "moderadamente": "moderately more important",
     "fortemente": "strongly more important",
     "muito_fortemente": "very strongly more important",
-    "extremamente": "extremely more important"
+    "extremamente": "extremely more important",
+    "igual": "equally important"
   },
   "previewPending": "The weights preview appears once all {{total}} comparisons are answered ({{answered}} of {{total}}).",
   "previewTitle": "Group preview",
@@ -188,5 +189,13 @@
     "description": "Select which {{repositories}} of this product will be part of this release. The mathematical model and the quality calculations will be restricted to the selected {{repositories}}.",
     "available": "Available {{Repositories}}",
     "no-description": "No description"
-  }
+  },
+  "groupChangedAdded_one": "{{names}} was added in Define entities.",
+  "groupChangedAdded_other": "{{names}} were added in Define entities.",
+  "groupChangedRemoved_one": "{{names}} was removed in Define entities.",
+  "groupChangedRemoved_other": "{{names}} were removed in Define entities.",
+  "groupSubtitleOne_one": "{{entities}} · 1 comparison",
+  "groupSubtitleOne_other": "{{entities}} · 1 comparison",
+  "groupSubtitleOther_one": "{{entities}} · {{count}} comparisons",
+  "groupSubtitleOther_other": "{{entities}} · {{count}} comparisons"
 }

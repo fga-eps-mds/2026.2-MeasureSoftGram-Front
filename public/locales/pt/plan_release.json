@@ -149,7 +149,8 @@
     "moderadamente": "moderadamente mais importante",
     "fortemente": "fortemente mais importante",
     "muito_fortemente": "muito fortemente mais importante",
-    "extremamente": "extremamente mais importante"
+    "extremamente": "extremamente mais importante",
+    "igual": "igualmente importantes"
   },
   "previewPending": "A prévia dos pesos aparece quando as {{total}} comparações forem respondidas ({{answered}} de {{total}}).",
   "previewTitle": "Prévia do grupo",
@@ -188,5 +189,13 @@
     "description": "Selecione quais {{repositories}} deste produto farão parte desta release. O modelo matemático e os cálculos de qualidade serão restritos aos {{repositories}} selecionados.",
     "available": "{{Repositories}} Disponíveis",
     "no-description": "Nenhuma descrição"
-  }
+  },
+  "groupChangedAdded_one": "{{names}} entrou em Definir entidades.",
+  "groupChangedAdded_other": "{{names}} entraram em Definir entidades.",
+  "groupChangedRemoved_one": "{{names}} saiu em Definir entidades.",
+  "groupChangedRemoved_other": "{{names}} saíram em Definir entidades.",
+  "groupSubtitleOne_one": "{{entities}} · 1 comparação",
+  "groupSubtitleOne_other": "{{entities}} · 1 comparação",
+  "groupSubtitleOther_one": "{{entities}} · {{count}} comparações",
+  "groupSubtitleOther_other": "{{entities}} · {{count}} comparações"
 }
