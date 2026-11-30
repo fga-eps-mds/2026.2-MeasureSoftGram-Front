@@ -175,5 +175,18 @@
   "leaveWithoutSaving": "Sair sem salvar",
   "leaveWithoutSavingText": "Ao sair, as respostas das comparações e a configuração desta release não serão gravadas.",
   "submitPendingComparisons": "Ainda há grupos para comparar ou revisar em Definir pesos.",
-  "submitInvalidWeights": "A soma dos pesos de algum grupo não é 100. Ajuste em Definir pesos."
+  "submitInvalidWeights": "A soma dos pesos de algum grupo não é 100. Ajuste em Definir pesos.",
+  "invalidCharacteristicsError": "A soma dos pesos das características deve ser igual a 100",
+  "invalidSubcharacteristicsError": "A soma dos pesos das sub-características deve ser igual a 100",
+  "invalidMeasuresError": "A soma dos pesos das medidas deve ser igual a 100",
+  "defineConfiguration": "Definir configuração do modelo",
+  "generalCharacteristics": "Visão Geral da Configuração",
+  "followLastConfig": "Seguir Última Configuração",
+  "repositories": {
+    "select-one": "Selecione pelo menos um {{repository}} para a release.",
+    "title": "Selecionar {{Repositories}} da Release",
+    "description": "Selecione quais {{repositories}} deste produto farão parte desta release. O modelo matemático e os cálculos de qualidade serão restritos aos {{repositories}} selecionados.",
+    "available": "{{Repositories}} Disponíveis",
+    "no-description": "Nenhuma descrição"
+  }
 }
