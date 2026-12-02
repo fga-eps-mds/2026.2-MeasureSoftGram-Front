@@ -30,7 +30,7 @@ function ReleasesList() {
 
   function pushToReleasesPath() {
     const releasesPath = `/products/${currentOrganization?.id}-${currentProduct?.id}-${currentProduct?.name}/releases`;
-    void router.push(releasesPath);
+    router.push(releasesPath);
   }
 
 
@@ -39,7 +39,7 @@ function ReleasesList() {
       <Styles.Wrapper>
         <Container>
           <Typography variant="h5" marginRight="10px" mb="32px" color="#538BA3" fontWeight="500">
-            Última Release criada
+            {t('release.last-created')}
           </Typography>
 
           <ReleasesTable releaseList={releaseList?.slice(0, 1) ?? []} />

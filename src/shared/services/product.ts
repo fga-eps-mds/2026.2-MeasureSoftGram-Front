@@ -13,15 +13,22 @@ import {
   CorrelationLevel
 } from '@customTypes/product';
 import { PreConfigData, PreConfigRoot, ReleaseInfoForm } from '@customTypes/preConfig';
+import { AHPGroupComparison } from '@customTypes/ahp';
 import { ProductQualityBand, ProductQualityBands } from '@customTypes/qualityBands';
 
 import { AxiosError, AxiosRequestConfig } from 'axios';
 import type { GetRequest } from '@hooks/useRequest';
 import api from './api';
 import { DuplicateMessages, saveError } from './saveError';
+import i18n from '../i18n/i18n';
 
 const PRODUCT_DUPLICATES: DuplicateMessages = {
-  name: { server: 'Product with this name already exists.', message: 'Já existe um produto com este nome.' }
+  name: {
+    server: 'Product with this name already exists.',
+    get message() {
+      return i18n.t('product:errors.duplicate-name');
+    }
+  }
 };
 
 export interface ProductFormData {
@@ -54,7 +61,7 @@ class ProductQuery {
       const response = await api.put(`/v1/organizations/${data.organizationId}/products/${productId}/`, data);
       return { type: 'success', value: response?.data };
     } catch (err) {
-      return { type: 'error', error: saveError(err, PRODUCT_DUPLICATES, 'Erro ao atualizar o produto.') };
+      return { type: 'error', error: saveError(err, PRODUCT_DUPLICATES, i18n.t('product:errors.update')) };
     }
   }
 
@@ -67,7 +74,8 @@ class ProductQuery {
     return api.get<MeasuresHistory>(url);
   }
 
-  async postPreConfig(organizationId: string, productId: string, data: { name: string; data: PreConfigData }) {
+  /** `comparisons`: grupos definidos por comparação (US13.01), gravados com a configuração. */
+  async postPreConfig(organizationId: string, productId: string, data: { name: string; data: PreConfigData; comparisons?: AHPGroupComparison[] }) {
     return api.post(`/v1/organizations/${organizationId}/products/${productId}/create/release-config/`, data);
   }
 
@@ -347,12 +355,12 @@ class ProductQuery {
     };
   }
 
-  async createProduct(data: ProductFormData): Promise<Result<ProductFormData>> {
+  async createProduct(data: ProductFormData): Promise<Result<Product>> {
     try {
       const response = await api.post(`/v1/organizations/${data.organizationId}/products/`, data);
       return { type: 'success', value: response?.data };
     } catch (err) {
-      return { type: 'error', error: saveError(err, PRODUCT_DUPLICATES, 'Erro ao criar o produto.') };
+      return { type: 'error', error: saveError(err, PRODUCT_DUPLICATES, i18n.t('product:errors.create')) };
     }
   }
 

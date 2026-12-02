@@ -78,7 +78,7 @@ const RepositoriesTable: React.FC<Props> = ({ maxCount }: Props) => {
 
   const handleClickRedirects = (id: string) => {
     const path = `/products/${currentOrganization?.id}-${currentProduct?.id}-${currentProduct?.name}/repositories/${id}`;
-    void router.push(path);
+    router.push(path);
   };
 
   const getTsqmiValue = (id: number) => repositoriesLatestTsqmi?.results.find(result => result.id === id)?.current_tsqmi
@@ -130,7 +130,7 @@ const RepositoriesTable: React.FC<Props> = ({ maxCount }: Props) => {
               },
             { revalidate: false }
           );
-          toast.success(t('delete.toast-sucess'));
+          toast.success(t('delete.toast-success'));
         } else {
           toast.error(t('delete.toast-error'));
         }
@@ -164,7 +164,7 @@ const RepositoriesTable: React.FC<Props> = ({ maxCount }: Props) => {
       <Table>
         <TableHead>
           <TableRow>
-            <TableCell style={{ paddingBottom: '35px' }}>Nome</TableCell>
+            <TableCell style={{ paddingBottom: '35px' }}>{t('table-name')}</TableCell>
             <TableCell align="right" style={{ paddingBottom: '35px' }}>
               <SearchButton onInput={(e) => handleRepositoriesFilter((e.target as HTMLInputElement).value)} label={t('input-placeholder')} />
             </TableCell>

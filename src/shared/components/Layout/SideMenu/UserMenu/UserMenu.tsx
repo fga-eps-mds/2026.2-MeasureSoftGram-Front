@@ -34,8 +34,8 @@ function UserMenu({ username }: Props) {
     <>
       <SideMenuItem
         startIcon={<Avatar sx={{ width: 34, height: 34, backgroundColor: '#000' }} />}
-        text={username || 'Usuário'}
-        tooltip={t("tooltip.user-menu")}
+        text={username || t('user-fallback')}
+        tooltip={t('tooltip.user-menu')}
         endIcon={<FiChevronRight fontSize={28} />}
         onClick={handleClick}
         selected={false}
@@ -48,7 +48,7 @@ function UserMenu({ username }: Props) {
       >
         <MenuItem
           onClick={() => {
-            void router.push('/config');
+            router.push('/config');
           }}
         >
           <ListItemIcon>

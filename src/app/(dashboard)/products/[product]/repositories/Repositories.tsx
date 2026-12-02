@@ -14,7 +14,7 @@ const Repositories: React.FC = () => {
   const { t } = useTranslation('repositories');
 
   const handleAddIconClick = () => {
-    void router.push('/products');
+    router.push('/products');
   };
 
   return (
@@ -29,7 +29,7 @@ const Repositories: React.FC = () => {
             </Typography>
             <IconButton
               color="primary"
-              aria-label={t('add', 'add repository')}
+              aria-label={t('add')}
               style={{
                 backgroundColor: '#33568E',
                 marginLeft: 'auto',
