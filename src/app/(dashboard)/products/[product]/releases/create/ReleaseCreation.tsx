@@ -86,6 +86,45 @@ function ReleaseCreation() {
     }
   });
 
+  function applyNextStartDate(nextStartResult: PromiseSettledResult<any>) {
+    if (nextStartResult.status !== 'fulfilled') {
+      setHasPreviousRelease(false);
+      return;
+    }
+
+    const nextData = nextStartResult.value?.data;
+    if (!nextData?.has_previous_release || !nextData?.next_start_at) {
+      setHasPreviousRelease(false);
+      return;
+    }
+
+    const nextDate = nextData.next_start_at.slice(0, 10);
+    setHasPreviousRelease(true);
+    setValue('start_at', nextDate, { shouldValidate: true });
+    if (getValues('end_at') < nextDate) {
+      setValue('end_at', format(addDays(new Date(`${nextDate}T12:00:00`), 7), 'yyyy-MM-dd'), {
+        shouldValidate: true,
+      });
+    }
+  }
+
+  function resolveCurrentReleaseGoal(
+    entitiesResult: PromiseSettledResult<any>,
+    goalResult: PromiseSettledResult<any>,
+  ) {
+    if (entitiesResult.status === 'fulfilled' && goalResult.status === 'fulfilled') {
+      return goalResult.value.data;
+    }
+
+    const data: Record<string, number> = {};
+    if (entitiesResult.status === 'fulfilled') {
+      entitiesResult.value.data.forEach((element: { key: string | number }) => {
+        data[element.key] = 50;
+      });
+    }
+    return { id: 0, data, allow_dynamic: false };
+  }
+
   useEffect(() => {
     if (router.isReady) {
       const organization = routerParams.product.split('-')[0];
@@ -106,37 +145,8 @@ function ReleaseCreation() {
           productQuery.getNextReleaseStartDate(organization, productIdentifier),
         ]);
 
-        if (
-          nextStartResult.status === 'fulfilled' &&
-          nextStartResult.value?.data?.has_previous_release &&
-          nextStartResult.value?.data?.next_start_at
-        ) {
-          const nextDate = nextStartResult.value.data.next_start_at.slice(0, 10);
-          setHasPreviousRelease(true);
-          setValue('start_at', nextDate, { shouldValidate: true });
-          if (getValues('end_at') < nextDate) {
-            setValue('end_at', format(addDays(new Date(`${nextDate}T12:00:00`), 7), 'yyyy-MM-dd'), {
-              shouldValidate: true,
-            });
-          }
-        } else {
-          setHasPreviousRelease(false);
-        }
-
-        let currentReleaseGoal: any;
-        if (entitiesResult.status === 'fulfilled' && goalResult.status === 'fulfilled') {
-          currentReleaseGoal = goalResult.value.data;
-        } else {
-          const data: Record<string, number> = {};
-
-          if (entitiesResult.status === 'fulfilled') {
-            entitiesResult.value.data.forEach((element: { key: string | number; }) => {
-              data[element.key] = 50;
-            });
-          }
-
-          currentReleaseGoal = { id: 0, data, allow_dynamic: false };
-        }
+        applyNextStartDate(nextStartResult);
+        const currentReleaseGoal = resolveCurrentReleaseGoal(entitiesResult, goalResult);
         setReleaseGoal(currentReleaseGoal);
 
         if (defaultResult.status === 'fulfilled') {
