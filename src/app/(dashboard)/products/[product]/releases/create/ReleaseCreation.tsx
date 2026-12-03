@@ -55,6 +55,7 @@ function ReleaseCreation() {
   const [balanceMatrix, setBalanceMatrix] = useState<any>();
   const [releaseGoal, setReleaseGoal] = useState<any>();
   const [releaseConflict, setReleaseConflict] = useState<string>();
+  const [hasPreviousRelease, setHasPreviousRelease] = useState<boolean>(false);
 
   const router = useRouter();
   const routerParams: any = router.query;
@@ -96,13 +97,31 @@ function ReleaseCreation() {
       setProductName(productTitle);
 
       const getPreConfig = async () => {
-        const [entitiesResult, goalResult, defaultResult, currentResult, balanceResult] = await Promise.allSettled([
+        const [entitiesResult, goalResult, defaultResult, currentResult, balanceResult, nextStartResult] = await Promise.allSettled([
           productQuery.getPreConfigEntitiesRelationship(organization, productIdentifier),
           productQuery.getCurrentReleaseGoal(organization, productIdentifier),
           productQuery.getProductDefaultPreConfig(organization, productIdentifier),
           productQuery.getProductCurrentPreConfig(organization, productIdentifier),
-          balanceMatrixService.getBalanceMatrix()
+          balanceMatrixService.getBalanceMatrix(),
+          productQuery.getNextReleaseStartDate(organization, productIdentifier),
         ]);
+
+        if (
+          nextStartResult.status === 'fulfilled' &&
+          nextStartResult.value?.data?.has_previous_release &&
+          nextStartResult.value?.data?.next_start_at
+        ) {
+          const nextDate = nextStartResult.value.data.next_start_at.slice(0, 10);
+          setHasPreviousRelease(true);
+          setValue('start_at', nextDate, { shouldValidate: true });
+          if (getValues('end_at') < nextDate) {
+            setValue('end_at', format(addDays(new Date(`${nextDate}T12:00:00`), 7), 'yyyy-MM-dd'), {
+              shouldValidate: true,
+            });
+          }
+        } else {
+          setHasPreviousRelease(false);
+        }
 
         let currentReleaseGoal: any;
         if (entitiesResult.status === 'fulfilled' && goalResult.status === 'fulfilled') {
@@ -278,6 +297,7 @@ function ReleaseCreation() {
           lastConfigMeta={lastConfigMeta}
           lastConfigData={lastConfigPageData}
           defaultConfigData={defaultPageData}
+          isStartDateLocked={hasPreviousRelease}
         />
       case 'entities':
         return <EntitySelectionForm changeRefValue={changeRefValue} setChangeRefValue={handleChangeRefValue} configPageData={configPageData!} setConfigPageData={setConfigPageData} />
@@ -475,8 +495,11 @@ function ReleaseCreation() {
       const productGoalResult = await productQuery.createProductGoal(organizationId, productId, goalChanges);
 
       release.goal = productGoalResult.data.id;
+      const releasePayload = hasPreviousRelease
+        ? (({ start_at: _startAt, ...rest }) => rest)(release)
+        : release;
 
-      await productQuery.createProductRelease(organizationId, productId, release);
+      await productQuery.createProductRelease(organizationId, productId, releasePayload);
 
       toast.success(t('releaseCreated'), { autoClose: 6000 });
       leaveGuard.allowLeave();
