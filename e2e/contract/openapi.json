@@ -1692,6 +1692,52 @@
                 }
             ]
         },
+        "/organizations/{organization_pk}/products/{product_pk}/release/next-start-date/": {
+            "get": {
+                "operationId": "organizations_products_release_next_start_date",
+                "description": "",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "next_start_at",
+                                "has_previous_release"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "next_start_at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "x-nullable": true
+                                },
+                                "has_previous_release": {
+                                    "type": "boolean"
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "organizations"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "organization_pk",
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                {
+                    "name": "product_pk",
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            ]
+        },
         "/organizations/{organization_pk}/products/{product_pk}/release/is-valid/": {
             "get": {
                 "operationId": "organizations_products_release_check_release",
