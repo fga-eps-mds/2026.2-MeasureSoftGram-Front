@@ -59,7 +59,9 @@ if (!tests.length) {
   process.exit(1);
 }
 
-const byUs = Map.groupBy(tests, (test) => test.us);
+// Map.groupBy só existe a partir do Node 21, e o CI dos E2E roda no 20
+const byUs = new Map();
+for (const test of tests) byUs.set(test.us, [...(byUs.get(test.us) ?? []), test]);
 const order = (a, b) => a.localeCompare(b, 'en', { numeric: true });
 mkdirSync(OUT, { recursive: true });
 const tmp = mkdtempSync(join(tmpdir(), 'e2e-videos-'));
