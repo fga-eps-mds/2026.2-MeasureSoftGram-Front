@@ -1766,5 +1766,27 @@ describe('ReleaseInfo Component', () => {
       const submittedPayload = (productQuery.createProductRelease as jest.Mock).mock.calls[0][2];
       expect(submittedPayload).toHaveProperty('start_at', '2026-06-01');
     });
+
+    it('ajusta end_at quando next_start_at é posterior ao fim padrão e mantém editável se consulta falhar', async () => {
+      (productQuery.getNextReleaseStartDate as jest.Mock).mockResolvedValueOnce({
+        data: {
+          next_start_at: '2099-06-11T00:00:00',
+          has_previous_release: true,
+        },
+      });
+
+      const { unmount } = render(<ReleaseCreation />);
+      await waitFor(() => {
+        expect((screen.getByTestId('inicio-release') as HTMLInputElement).value).toBe('2099-06-11');
+      });
+      expect((screen.getByTestId('fim-release') as HTMLInputElement).value).toBe('2099-06-18');
+      unmount();
+
+      (productQuery.getNextReleaseStartDate as jest.Mock).mockRejectedValueOnce(new Error('network error'));
+      render(<ReleaseCreation />);
+      await waitFor(() => {
+        expect(screen.getByTestId('inicio-release')).not.toBeDisabled();
+      });
+    });
   });
 });

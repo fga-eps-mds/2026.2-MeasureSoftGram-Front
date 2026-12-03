@@ -34,6 +34,23 @@ import { useLeaveGuard } from './hooks/useLeaveGuard';
 import { extractApiError } from '@utils/apiError';
 import { displayedCR } from './utils/ahp';
 
+function resolveCurrentReleaseGoal(
+  entitiesResult: PromiseSettledResult<any>,
+  goalResult: PromiseSettledResult<any>,
+) {
+  if (entitiesResult.status === 'fulfilled' && goalResult.status === 'fulfilled') {
+    return goalResult.value.data;
+  }
+
+  const data: Record<string, number> = {};
+  if (entitiesResult.status === 'fulfilled') {
+    entitiesResult.value.data.forEach((element: { key: string | number }) => {
+      data[element.key] = 50;
+    });
+  }
+  return { id: 0, data, allow_dynamic: false };
+}
+
 function ReleaseCreation() {
   const { terms } = useProviderTerms();
   const [organizationId, setOrganizationId] = useState<string>("");
@@ -106,23 +123,6 @@ function ReleaseCreation() {
         shouldValidate: true,
       });
     }
-  }
-
-  function resolveCurrentReleaseGoal(
-    entitiesResult: PromiseSettledResult<any>,
-    goalResult: PromiseSettledResult<any>,
-  ) {
-    if (entitiesResult.status === 'fulfilled' && goalResult.status === 'fulfilled') {
-      return goalResult.value.data;
-    }
-
-    const data: Record<string, number> = {};
-    if (entitiesResult.status === 'fulfilled') {
-      entitiesResult.value.data.forEach((element: { key: string | number }) => {
-        data[element.key] = 50;
-      });
-    }
-    return { id: 0, data, allow_dynamic: false };
   }
 
   useEffect(() => {
