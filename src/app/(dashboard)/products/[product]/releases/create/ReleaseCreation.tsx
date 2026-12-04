@@ -530,12 +530,13 @@ function ReleaseCreation() {
       const productGoalResult = await productQuery.createProductGoal(organizationId, productId, goalChanges);
 
       release.goal = productGoalResult.data.id;
-      const releasePayload = hasPreviousRelease || closeActiveRelease
-        ? (({ start_at: _startAt, ...rest }) => ({
-            ...rest,
-            ...(closeActiveRelease ? { close_active_release: true } : {}),
-          }))(release)
-        : release;
+      const { start_at: _startAt, ...releaseWithoutStartAt } = release;
+      let releasePayload: typeof release | typeof releaseWithoutStartAt = release;
+      if (closeActiveRelease) {
+        releasePayload = { ...releaseWithoutStartAt, close_active_release: true };
+      } else if (hasPreviousRelease) {
+        releasePayload = releaseWithoutStartAt;
+      }
 
       await productQuery.createProductRelease(organizationId, productId, releasePayload);
       await refreshReleaseList(organizationId, productId);
