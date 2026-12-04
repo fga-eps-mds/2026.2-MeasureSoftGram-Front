@@ -31,6 +31,7 @@ import { GroupBadge } from './components/WeightsSummary/WeightsSummary';
 import { formatDecimal } from './components/GroupPreview/GroupPreview';
 import { useAhpComparison } from './hooks/useAhpComparison';
 import { useLeaveGuard } from './hooks/useLeaveGuard';
+import { refreshReleaseList } from '@hooks/useReleaseList';
 import { extractApiError } from '@utils/apiError';
 import { displayedCR } from './utils/ahp';
 
@@ -510,6 +511,7 @@ function ReleaseCreation() {
         : release;
 
       await productQuery.createProductRelease(organizationId, productId, releasePayload);
+      await refreshReleaseList(organizationId, productId);
 
       toast.success(t('releaseCreated'), { autoClose: 6000 });
       leaveGuard.allowLeave();
