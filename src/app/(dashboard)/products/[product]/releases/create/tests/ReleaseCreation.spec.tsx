@@ -1859,7 +1859,8 @@ describe('ReleaseInfo Component', () => {
     });
 
     it('permite optar por encerrar release em andamento quando next_start_at > hoje e envia close_active_release=true (BUG36.01)', async () => {
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const { format } = jest.requireActual('date-fns');
+      const todayStr = format(new Date(), 'yyyy-MM-dd');
       (productQuery.getNextReleaseStartDate as jest.Mock).mockResolvedValueOnce({
         data: {
           next_start_at: '2099-06-11T00:00:00',
