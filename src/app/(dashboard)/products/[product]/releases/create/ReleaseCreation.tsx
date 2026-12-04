@@ -505,9 +505,8 @@ function ReleaseCreation() {
       const productGoalResult = await productQuery.createProductGoal(organizationId, productId, goalChanges);
 
       release.goal = productGoalResult.data.id;
-      const releasePayload = hasPreviousRelease
-        ? (({ start_at: _startAt, ...rest }) => rest)(release)
-        : release;
+      const { start_at: _startAt, ...releaseWithoutStartAt } = release;
+      const releasePayload = hasPreviousRelease ? releaseWithoutStartAt : release;
 
       await productQuery.createProductRelease(organizationId, productId, releasePayload);
 
