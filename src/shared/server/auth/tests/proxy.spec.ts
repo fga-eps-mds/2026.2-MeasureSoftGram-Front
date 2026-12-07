@@ -44,16 +44,16 @@ describe('proxy', () => {
     );
 
     it('/, /landing e /auth com token válido vão para /home', async () => {
-      expect(location(await call('/', 'good'))).toBe(`${ORIGIN}/home/`);
-      expect(location(await call('/landing', 'good'))).toBe(`${ORIGIN}/home/`);
-      expect(location(await call('/auth/', 'good'))).toBe(`${ORIGIN}/home/`);
+      expect(location(await call('/', 'good'))).toBe('/home/');
+      expect(location(await call('/landing', 'good'))).toBe('/home/');
+      expect(location(await call('/auth/', 'good'))).toBe('/home/');
     });
 
     it('/auth com token válido vai para o returnTo interno', async () => {
       const response = await call('/auth?returnTo=%2Fproducts%2F1-2-x%3Ftab%3D1', 'good');
 
       expect(response.status).toBe(307);
-      expect(location(response)).toBe(`${ORIGIN}/products/1-2-x?tab=1`);
+      expect(location(response)).toBe('/products/1-2-x?tab=1');
     });
 
     it.each(['//evil.com', '/\\evil.com', 'https://evil.com', '/\t/evil.com', '/\r\n/evil.com/x', '/auth', '/auth/error', '/'])(
@@ -61,7 +61,7 @@ describe('proxy', () => {
       async (returnTo) => {
         const response = await call(`/auth?returnTo=${encodeURIComponent(returnTo)}`, 'good');
 
-        expect(location(response)).toBe(`${ORIGIN}/home/`);
+        expect(location(response)).toBe('/home/');
       }
     );
 
@@ -96,13 +96,13 @@ describe('proxy', () => {
       const response = await call('/?code=abc&state=xyz');
 
       expect(response.status).toBe(307);
-      expect(location(response)).toBe(`${ORIGIN}/auth/callback/?code=abc&state=xyz`);
+      expect(location(response)).toBe('/auth/callback/?code=abc&state=xyz');
     });
 
     it('/?error&state (cancelamento) também vai para /auth/callback', async () => {
       const response = await call('/?error=access_denied&state=xyz', 'good');
 
-      expect(location(response)).toBe(`${ORIGIN}/auth/callback/?error=access_denied&state=xyz`);
+      expect(location(response)).toBe('/auth/callback/?error=access_denied&state=xyz');
     });
   });
 
@@ -111,7 +111,7 @@ describe('proxy', () => {
       const response = await call('/home/');
 
       expect(response.status).toBe(307);
-      expect(location(response)).toBe(`${ORIGIN}/auth?returnTo=%2Fhome`);
+      expect(location(response)).toBe('/auth?returnTo=%2Fhome');
       expect(validateToken).not.toHaveBeenCalled();
     });
 
@@ -119,12 +119,12 @@ describe('proxy', () => {
       const response = await call('/products/1-2-x/dashboards/overview/?release=3');
 
       expect(location(response)).toBe(
-        `${ORIGIN}/auth?returnTo=${encodeURIComponent('/products/1-2-x/dashboards/overview?release=3')}`
+        `/auth?returnTo=${encodeURIComponent('/products/1-2-x/dashboards/overview?release=3')}`
       );
     });
 
     it('produto com ponto no nome também exige login', async () => {
-      expect(location(await call('/products/1-2-msg-2.0/'))).toBe(`${ORIGIN}/auth?returnTo=%2Fproducts%2F1-2-msg-2.0`);
+      expect(location(await call('/products/1-2-msg-2.0/'))).toBe('/auth?returnTo=%2Fproducts%2F1-2-msg-2.0');
     });
 
     it.each(['/products/', '/products/1-2-x/dashboards/overview/','/products/1-2-x/releases/create/'])(
@@ -146,7 +146,7 @@ describe('proxy', () => {
 
       const response = await call('/home/', 'revoked');
 
-      expect(location(response)).toBe(`${ORIGIN}/auth?returnTo=%2Fhome`);
+      expect(location(response)).toBe('/auth?returnTo=%2Fhome');
       expect(clearedCookies(response)).toEqual(expect.arrayContaining(['msgram_token', 'msgram_provider', 'msgram_login_at']));
     });
 
@@ -165,6 +165,37 @@ describe('proxy', () => {
       const response = await call('/home/', 'revoked', { 'x-forwarded-proto': 'https' });
 
       expect(response.headers.getSetCookie().every((cookie) => /; Secure/i.test(cookie))).toBe(true);
+    });
+  });
+
+  describe('atrás de proxy reverso (BUG36.04)', () => {
+    const proxyHeaders = {
+      host: 'msgram.lappis.rocks',
+      'x-forwarded-proto': 'https',
+    };
+
+    it('não expõe origem interna ao redirecionar rota privada sem sessão', async () => {
+      const response = await call('/home/', undefined, proxyHeaders);
+
+      expect(response.status).toBe(307);
+      expect(location(response)).toBe('/auth?returnTo=%2Fhome');
+      expect(location(response)).not.toContain('localhost');
+    });
+
+    it('não expõe origem interna no retorno do callback OAuth', async () => {
+      const response = await call('/?code=abc&state=xyz', undefined, proxyHeaders);
+
+      expect(response.status).toBe(307);
+      expect(location(response)).toBe('/auth/callback/?code=abc&state=xyz');
+      expect(location(response)).not.toContain('localhost');
+    });
+
+    it('não expõe origem interna ao redirecionar usuário autenticado de página pública', async () => {
+      const response = await call('/', 'good', proxyHeaders);
+
+      expect(response.status).toBe(307);
+      expect(location(response)).toBe('/home/');
+      expect(location(response)).not.toContain('localhost');
     });
   });
 
