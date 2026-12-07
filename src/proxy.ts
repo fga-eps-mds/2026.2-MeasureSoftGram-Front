@@ -8,15 +8,36 @@ const HOME = '/home/';
 const LOGIN = '/auth';
 const OAUTH_CALLBACK = '/auth/callback/';
 
-// relativo: o `request.url` traz a origem interna do contêiner (ex.: localhost:3000), não a pública
-function relativeRedirect(location: string) {
-  return new NextResponse(null, { status: 307, headers: { Location: location } });
+// No proxy do Next 16 o header Location precisa ser URL absoluta, mas `request.url` traz a origem interna do
+// contêiner (ex.: http://localhost:3000). Por isso resolvemos a origem pública via cabeçalhos do proxy reverso.
+function getPublicOrigin(request: NextRequest): string {
+  const requestUrl = new URL(request.url);
+  const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  const protocol =
+    forwardedProto === 'http' || forwardedProto === 'https' ? `${forwardedProto}:` : requestUrl.protocol;
+
+  const rawHost = (request.headers.get('x-forwarded-host') ?? request.headers.get('host'))?.split(',')[0]?.trim();
+  if (!rawHost || /[\u0000-\u001f\u007f\\/\s]/.test(rawHost)) return requestUrl.origin;
+
+  try {
+    const parsed = new URL(`${protocol}//${rawHost}`);
+    if (parsed.pathname !== '/' || parsed.search || parsed.hash || parsed.username || parsed.password) {
+      return requestUrl.origin;
+    }
+    return parsed.origin;
+  } catch {
+    return requestUrl.origin;
+  }
 }
 
-function createLoginRedirect(path: string, search: string, secure: boolean, clearSession: boolean) {
+function createRedirect(request: NextRequest, destination: string) {
+  return NextResponse.redirect(new URL(destination, getPublicOrigin(request)));
+}
+
+function createLoginRedirect(request: NextRequest, path: string, search: string, secure: boolean, clearSession: boolean) {
   const params = new URLSearchParams({ returnTo: `${path}${search}` });
 
-  const response = relativeRedirect(`${LOGIN}?${params.toString()}`);
+  const response = createRedirect(request, `${LOGIN}?${params.toString()}`);
   if (clearSession) clearSessionCookies(response.cookies, secure);
   return response;
 }
@@ -34,7 +55,7 @@ async function handlePublicPath(
   const validation = await validateToken(token);
   if (validation.status === 'valid') {
     const destination = sanitizeReturnTo(request.nextUrl.searchParams.get('returnTo')) ?? HOME;
-    const response = relativeRedirect(destination);
+    const response = createRedirect(request, destination);
     if (isLanding) response.cookies.set(WELCOME_COOKIE, '1', welcomeCookieOptions(secure));
     return response;
   }
@@ -47,15 +68,16 @@ async function handlePublicPath(
 }
 
 async function handleProtectedPath(
+  request: NextRequest,
   path: string,
   search: string,
   token: string | undefined,
   secure: boolean
 ): Promise<NextResponse> {
-  if (!token) return createLoginRedirect(path, search, secure, false);
+  if (!token) return createLoginRedirect(request, path, search, secure, false);
 
   const validation = await validateToken(token);
-  if (validation.status === 'invalid') return createLoginRedirect(path, search, secure, true);
+  if (validation.status === 'invalid') return createLoginRedirect(request, path, search, secure, true);
 
   return NextResponse.next();
 }
@@ -69,7 +91,7 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get(TOKEN_COOKIE)?.value;
 
   if (path === '/' && (searchParams.has('code') || searchParams.has('error'))) {
-    return relativeRedirect(`${OAUTH_CALLBACK}${search}`);
+    return createRedirect(request, `${OAUTH_CALLBACK}${search}`);
   }
 
   if (isPublicPath(path)) {
@@ -79,7 +101,7 @@ export async function proxy(request: NextRequest) {
   // não é página: deixa o Next responder com o 404, sem mandar quem não está logado para o login
   if (!isProtectedPath(path)) return NextResponse.next();
 
-  return handleProtectedPath(path, search, token, secure);
+  return handleProtectedPath(request, path, search, token, secure);
 }
 
 export const config = {
