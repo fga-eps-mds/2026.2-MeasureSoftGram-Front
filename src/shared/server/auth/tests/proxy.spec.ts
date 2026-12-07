@@ -20,16 +20,25 @@ const clearedCookies = (response: Response) =>
   (response.headers.getSetCookie?.() ?? []).filter((cookie) => /Max-Age=0/i.test(cookie)).map((cookie) => cookie.split('=')[0]);
 
 describe('proxy', () => {
-  const originalMocking = process.env.NEXT_PUBLIC_API_MOCKING;
+  const originalEnv = {
+    NEXT_PUBLIC_API_MOCKING: process.env.NEXT_PUBLIC_API_MOCKING,
+    PUBLIC_ORIGIN: process.env.PUBLIC_ORIGIN,
+    NEXT_PUBLIC_LOGIN_REDIRECT_URL: process.env.NEXT_PUBLIC_LOGIN_REDIRECT_URL,
+    LOGIN_REDIRECT_URL: process.env.LOGIN_REDIRECT_URL,
+    TRUSTED_ORIGINS: process.env.TRUSTED_ORIGINS,
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();
-    delete process.env.NEXT_PUBLIC_API_MOCKING;
+    Object.keys(originalEnv).forEach((key) => delete process.env[key]);
     (validateToken as jest.Mock).mockResolvedValue({ status: 'valid', user: { username: 'alice' } });
   });
 
   afterAll(() => {
-    process.env.NEXT_PUBLIC_API_MOCKING = originalMocking;
+    Object.entries(originalEnv).forEach(([key, value]) => {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    });
   });
 
   describe('rotas públicas', () => {
@@ -175,40 +184,65 @@ describe('proxy', () => {
       'x-forwarded-proto': 'https',
     };
 
-    it('usa a origem pública ao redirecionar rota privada sem sessão', async () => {
+    beforeEach(() => {
+      process.env.NEXT_PUBLIC_LOGIN_REDIRECT_URL = `${PUBLIC_ORIGIN}/`;
+    });
+
+    it('usa a origem pública confiável ao redirecionar rota privada sem sessão', async () => {
       const response = await call('/home/', undefined, proxyHeaders);
 
       expect(response.status).toBe(307);
       expect(location(response)).toBe(`${PUBLIC_ORIGIN}/auth?returnTo=%2Fhome`);
     });
 
-    it('usa a origem pública no retorno do callback OAuth', async () => {
+    it('usa a origem pública confiável no retorno do callback OAuth', async () => {
       const response = await call('/?code=abc&state=xyz', undefined, proxyHeaders);
 
       expect(response.status).toBe(307);
       expect(location(response)).toBe(`${PUBLIC_ORIGIN}/auth/callback/?code=abc&state=xyz`);
     });
 
-    it('usa a origem pública ao redirecionar usuário autenticado de página pública', async () => {
+    it('usa a origem pública confiável ao redirecionar usuário autenticado de página pública', async () => {
       const response = await call('/', 'good', proxyHeaders);
 
       expect(response.status).toBe(307);
       expect(location(response)).toBe(`${PUBLIC_ORIGIN}/home/`);
     });
 
-    it('prioriza X-Forwarded-Host quando presente', async () => {
+    it('ignora X-Forwarded-Host externo enviado pelo cliente (evita open redirect)', async () => {
       const response = await call('/home/', undefined, {
-        host: 'interno:3000',
-        'x-forwarded-host': 'msgram.lappis.rocks, interno:3000',
-        'x-forwarded-proto': 'https, http',
+        host: 'msgram.lappis.rocks',
+        'x-forwarded-host': 'evil.com',
+        'x-forwarded-proto': 'https',
       });
 
       expect(location(response)).toBe(`${PUBLIC_ORIGIN}/auth?returnTo=%2Fhome`);
     });
 
+    it('ignora Host fora da lista confiável e usa a origem pública configurada', async () => {
+      const response = await call('/home/', undefined, {
+        host: 'evil.com',
+        'x-forwarded-proto': 'https',
+      });
+
+      expect(location(response)).toBe(`${PUBLIC_ORIGIN}/auth?returnTo=%2Fhome`);
+    });
+
+    it('aceita origem adicional presente em TRUSTED_ORIGINS e ignora entradas inválidas', async () => {
+      process.env.TRUSTED_ORIGINS = 'https://homolog.msgram.lappis.rocks, ftp://invalido.test, nao-e-url';
+
+      const response = await call('/home/', undefined, {
+        host: 'homolog.msgram.lappis.rocks',
+        'x-forwarded-proto': 'https',
+      });
+
+      expect(location(response)).toBe('https://homolog.msgram.lappis.rocks/auth?returnTo=%2Fhome');
+    });
+
     it.each(['evil.com/phish', 'user@evil.com', 'evil.com?x=1', 'host invalido', 'evil.com:abc'])(
-      'ignora cabeçalho Host malformado %j e cai no fallback da requisição',
+      'ignora cabeçalho Host malformado %j e cai no fallback confiável',
       async (host) => {
+        delete process.env.NEXT_PUBLIC_LOGIN_REDIRECT_URL;
         const response = await call('/home/', undefined, { host, 'x-forwarded-proto': 'https' });
 
         expect(location(response)).toBe(`${ORIGIN}/auth?returnTo=%2Fhome`);

@@ -8,26 +8,72 @@ const HOME = '/home/';
 const LOGIN = '/auth';
 const OAUTH_CALLBACK = '/auth/callback/';
 
-// No proxy do Next 16 o header Location precisa ser URL absoluta, mas `request.url` traz a origem interna do
-// contêiner (ex.: http://localhost:3000). Por isso resolvemos a origem pública via cabeçalhos do proxy reverso.
-function getPublicOrigin(request: NextRequest): string {
-  const requestUrl = new URL(request.url);
+function parseOrigin(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+function getConfiguredDefaultOrigin(): string | null {
+  return (
+    parseOrigin(process.env.PUBLIC_ORIGIN) ??
+    parseOrigin(process.env.NEXT_PUBLIC_LOGIN_REDIRECT_URL) ??
+    parseOrigin(process.env.LOGIN_REDIRECT_URL)
+  );
+}
+
+function getTrustedOrigins(): Set<string> {
+  const configured = [
+    process.env.PUBLIC_ORIGIN,
+    process.env.NEXT_PUBLIC_LOGIN_REDIRECT_URL,
+    process.env.LOGIN_REDIRECT_URL,
+    ...(process.env.TRUSTED_ORIGINS?.split(',') ?? [])
+  ];
+  const origins = new Set<string>();
+  for (const entry of configured) {
+    const origin = parseOrigin(entry);
+    if (origin) origins.add(origin);
+  }
+  return origins;
+}
+
+function getCandidateOrigin(request: NextRequest, requestUrl: URL): string | null {
+  const rawHost = request.headers.get('host')?.split(',')[0]?.trim();
+  if (!rawHost || /[\u0000-\u001f\u007f\\/\s]/.test(rawHost)) return null;
+
   const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
   const protocol =
     forwardedProto === 'http' || forwardedProto === 'https' ? `${forwardedProto}:` : requestUrl.protocol;
 
-  const rawHost = (request.headers.get('x-forwarded-host') ?? request.headers.get('host'))?.split(',')[0]?.trim();
-  if (!rawHost || /[\u0000-\u001f\u007f\\/\s]/.test(rawHost)) return requestUrl.origin;
-
   try {
     const parsed = new URL(`${protocol}//${rawHost}`);
     if (parsed.pathname !== '/' || parsed.search || parsed.hash || parsed.username || parsed.password) {
-      return requestUrl.origin;
+      return null;
     }
     return parsed.origin;
   } catch {
-    return requestUrl.origin;
+    return null;
   }
+}
+
+// No proxy do Next 16 o header Location precisa ser URL absoluta (Location relativo dispara ERR_INVALID_URL no runtime),
+// mas `request.url` traz a origem interna do contêiner (ex.: http://localhost:3000). Por isso ignoramos
+// `X-Forwarded-Host` e só aceitamos origens presentes na lista confiável do ambiente, com fallback seguro para a origem
+// pública configurada ou `request.url`.
+function getPublicOrigin(request: NextRequest): string {
+  const requestUrl = new URL(request.url);
+  const trustedOrigins = getTrustedOrigins();
+  const candidate = getCandidateOrigin(request, requestUrl);
+
+  if (candidate && trustedOrigins.has(candidate)) {
+    return candidate;
+  }
+
+  return getConfiguredDefaultOrigin() ?? requestUrl.origin;
 }
 
 function createRedirect(request: NextRequest, destination: string) {
