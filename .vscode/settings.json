@@ -19,5 +19,9 @@
   },
   "[typescriptreact]": {
     "editor.defaultFormatter": "vscode.typescript-language-features"
-  }
+  },
+  "msgram.productName": "2026.2-MeasureSoftGram-Front",
+  "msgram.organizationName": "EPS/MDS",
+  "msgram.sonarProjectKey": "fga-eps-mds_2026.2-MeasureSoftGram-Front",
+  "msgram.workflowName": "Rodar Testes"
 }
