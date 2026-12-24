@@ -33,7 +33,7 @@
     "@mui/system": "^5.18.0",
     "@mui/x-tree-view": "^7.29.10",
     "@types/lodash": "^4.14.185",
-    "axios": "^0.27.2",
+    "axios": "^0.36.0",
     "date-fns": "^2.29.3",
     "echarts": "^5.3.3",
     "echarts-for-react": "^3.0.2",
